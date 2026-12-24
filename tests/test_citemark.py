@@ -59,6 +59,20 @@ def test_answer_extracts_valid_citations_only():
     assert ans.cited == [1] and ans.grounded
 
 
+def test_answer_reads_comma_citations_and_curly_refusals():
+    idx = fake_index()
+    hits = [(c, 0.0) for c in idx.chunks]
+
+    def ask(content):
+        reply = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+        llm = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: reply)))
+        return answer("q", hits, llm=llm)
+
+    assert ask("Both apply [1, 2].").cited == [1, 2]
+    refusal = ask("I don\u2019t know based on the documents.")
+    assert refusal.declined and refusal.grounded
+
+
 def test_index_round_trip(tmp_path):
     idx = fake_index()
     idx.save(tmp_path)
