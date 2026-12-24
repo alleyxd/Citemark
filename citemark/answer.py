@@ -20,8 +20,12 @@ class Answer:
     cited: list[int] = field(default_factory=list)
 
     @property
+    def declined(self) -> bool:
+        return self.text.replace("\u2019", "'").startswith("I don't know")
+
+    @property
     def grounded(self) -> bool:
-        return bool(self.cited) or self.text.startswith("I don't know")
+        return bool(self.cited) or self.declined
 
 
 def client():
@@ -41,5 +45,7 @@ def answer(question: str, hits: list[tuple[Chunk, float]], model: str | None = N
         extra_body={"chat_template_kwargs": {"enable_thinking": False}},
     )
     text = (reply.choices[0].message.content or "").strip()
-    cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(chunks)})
+    # [2], [1][3] and [1, 3] all count
+    nums = (int(n) for group in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", text) for n in group.split(","))
+    cited = sorted({n for n in nums if 1 <= n <= len(chunks)})
     return Answer(text, chunks, cited)

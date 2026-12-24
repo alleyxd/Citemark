@@ -81,7 +81,7 @@ def main():
         rag = answer(r["question"], idx.search(r["question"], k=5))
         rows.append({"q": r["question"], "gold": r["answer"], "closed": closed, "rag": rag.text,
                      "closed_ok": correct(closed, r["answer"]), "rag_ok": correct(rag.text, r["answer"]),
-                     "cited": bool(rag.cited), "idk": rag.text.startswith("I don't know"),
+                     "cited": bool(rag.cited), "idk": rag.declined,
                      "seconds": round(time.time() - t, 2)})
     answers = {
         "n": len(rows),
